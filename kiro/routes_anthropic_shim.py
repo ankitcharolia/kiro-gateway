@@ -59,6 +59,8 @@ from kiro.tokenizer import estimate_request_tokens, normalize_usage
 router = APIRouter(tags=["Anthropic Shim"])
 
 MCP_SERVERS_HEADER = "x-kiro-mcp-servers"
+# Claude Code sends its session id on every request; recorded against the Kiro session it opens.
+CLIENT_SESSION_HEADER = "X-Claude-Code-Session-Id"
 
 _INVALID_TOOL_NAME_CHARS = _re.compile(r"[^a-zA-Z0-9_-]")
 
@@ -484,7 +486,8 @@ async def create_message(
         return StreamingResponse(
             _stream_response(shim, messages, body.model, body.max_tokens,
                              body.temperature, body.top_p, body.top_k, stop,
-                             tools, fs_roots, terminal, body.tool_choice, mcp),
+                             tools, fs_roots, terminal, body.tool_choice, mcp,
+                             request.headers.get(CLIENT_SESSION_HEADER)),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -505,6 +508,7 @@ async def create_message(
             surface_tool_calls=settings.ACP_SURFACE_TOOL_CALLS,
             surface_thinking=settings.ACP_SURFACE_THINKING,
             mcp_servers=mcp,
+            client_session=request.headers.get(CLIENT_SESSION_HEADER),
         )
     except Exception as exc:
         mapped = classify_exception(exc)
@@ -595,6 +599,7 @@ async def _stream_response(
     terminal: Optional[TerminalCapability],
     tool_choice: Optional[Any] = None,
     mcp_servers: Optional[list[dict]] = None,
+    client_session: Optional[str] = None,
 ) -> AsyncIterator[str]:
     """
     Translate ACP progress events to Anthropic SSE event taxonomy.
@@ -670,6 +675,7 @@ async def _stream_response(
                 surface_tool_calls=settings.ACP_SURFACE_TOOL_CALLS,
                 surface_thinking=settings.ACP_SURFACE_THINKING,
                 mcp_servers=mcp_servers,
+                client_session=client_session,
             ),
             settings.SSE_KEEPALIVE_INTERVAL,
         ):

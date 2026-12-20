@@ -148,6 +148,12 @@ SSE_KEEPALIVE_INTERVAL: float = float(
     os.environ.get("SSE_KEEPALIVE_INTERVAL", "15")
 )
 
+# Optional JSONL file that records which client session opened each Kiro
+# session: one line {"kiro", "client", "ts"} per session, taken from Claude
+# Code's X-Claude-Code-Session-Id header. Lets local tools attribute Kiro usage
+# to the exact harness session. Empty (default) disables it.
+CLIENT_SESSION_LOG: str = os.path.expanduser(os.environ.get("CLIENT_SESSION_LOG", ""))
+
 # Maximum size (in bytes) of a single JSON-RPC line read from kiro-cli's
 # stdout. ACP messages carry tool outputs and assistant text, which can be
 # large during long agent turns (big file reads, diffs, long completions).
@@ -560,6 +566,7 @@ class _Settings:
         default_factory=lambda: SSE_KEEPALIVE_INTERVAL
     )
     ACP_STDIO_MAX_BYTES: int = field(default_factory=lambda: ACP_STDIO_MAX_BYTES)
+    CLIENT_SESSION_LOG: str = field(default_factory=lambda: CLIENT_SESSION_LOG)
     ACP_TRUST_TOOLS: bool = field(default_factory=lambda: ACP_TRUST_TOOLS)
     ACP_TOOL_AUDIT_TTL: float = field(default_factory=lambda: ACP_TOOL_AUDIT_TTL)
     ACP_TOOL_AUDIT_DRAIN_TIMEOUT: float = field(

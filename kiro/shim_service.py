@@ -20,6 +20,9 @@ layer no longer mediates capabilities directly.
 """
 from __future__ import annotations
 
+import json
+import os
+import time
 from typing import Any, AsyncIterator, Optional
 
 from loguru import logger
@@ -224,6 +227,19 @@ def map_kiro_tool_call(tool_call: dict, declared_tools: Optional[list[dict]]) ->
     return mapped
 
 
+def _record_client_session(kiro_session: str, client_session: Optional[str]) -> None:
+    """Append ``kiro_session -> client_session`` to ``CLIENT_SESSION_LOG``, if enabled."""
+    path = settings.CLIENT_SESSION_LOG
+    if not path or not client_session:
+        return
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"kiro": kiro_session, "client": client_session, "ts": time.time()}) + "\n")
+    except OSError as exc:  # attribution is best-effort; never fail the request over it
+        logger.warning(f"could not record client session for {kiro_session}: {exc}")
+
+
 class ShimService:
     """Stateless orchestration layer shared by all route families."""
 
@@ -258,6 +274,7 @@ class ShimService:
         surface_tool_calls: bool = True,
         surface_thinking: bool = True,
         mcp_servers: Optional[list[dict]] = None,
+        client_session: Optional[str] = None,
     ) -> dict[str, Any]:
         """
         Run a full non-streaming completion.
@@ -286,6 +303,7 @@ class ShimService:
         session_id = await self._new_session(
             filesystem_roots, terminal, model, mcp_servers, messages
         )
+        _record_client_session(session_id, client_session)
         params = PromptParams(
             session_id=session_id,
             messages=messages,
@@ -344,6 +362,7 @@ class ShimService:
         surface_tool_calls: bool = True,
         surface_thinking: bool = True,
         mcp_servers: Optional[list[dict]] = None,
+        client_session: Optional[str] = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """
         Stream normalised ACP events to the caller as they arrive.
@@ -373,6 +392,7 @@ class ShimService:
         session_id = await self._new_session(
             filesystem_roots, terminal, model, mcp_servers, messages
         )
+        _record_client_session(session_id, client_session)
         declared_tools = normalize_tool_definitions(tools)
         params = PromptParams(
             session_id=session_id,

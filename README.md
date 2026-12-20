@@ -235,6 +235,9 @@ SSE_KEEPALIVE_INTERVAL=15        # Seconds between SSE keepalives while a stream
                                  # watchdogs from aborting a long tool call
                                  # (Claude Code: "API Error: The operation timed
                                  # out." after 300s of silence). 0 disables.
+CLIENT_SESSION_LOG=              # Optional JSONL path. Records which Claude Code
+                                 # session (X-Claude-Code-Session-Id) opened each
+                                 # Kiro session. Empty disables.
 
 # ── ACP session mode & spawn args ─────────────────────────────────────
 # Agent persona selected per session via session/set_mode (kiro_default,

@@ -745,6 +745,7 @@ take precedence over `.env`).
 | `ACP_TIMEOUT` | `120` | Seconds to await a JSON-RPC response |
 | `ACP_STDIO_MAX_BYTES` | `16777216` (16 MiB) | Max bytes per ACP stdout line; raise for very large tool outputs in long turns |
 | `SSE_KEEPALIVE_INTERVAL` | `15` | Seconds of upstream silence before a streaming route emits a no-op keepalive frame. kiro-cli sends no notification while a built-in tool runs (probe: 40.02s silent for a 40s command), and harness watchdogs abort a silent stream (Claude Code: 300s). `0` disables (the old silent behaviour). |
+| `CLIENT_SESSION_LOG` | `` (off) | JSONL path. The Anthropic route appends `{"kiro", "client", "ts"}` for each Kiro session it opens, taking `client` from Claude Code's `X-Claude-Code-Session-Id` header, so local tools can attribute Kiro usage to a Claude Code session. Write failures are logged and never fail the request. |
 | `ACP_ENABLED` / `OPENAI_SHIM_ENABLED` / `ANTHROPIC_SHIM_ENABLED` | `true` | Router toggles |
 | `SERVER_HOST` / `SERVER_PORT` | `0.0.0.0` / `8000` | Bind address |
 | `COMPLIANCE_MODE` | `true` | Single-account enforcement |
